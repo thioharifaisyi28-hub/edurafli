@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String            @id @default(uuid())
+  role              String            @default("student")
+  name              String
+  email             String            @unique
+  password          String
+  nis               String?           @unique
+  nip               String?           @unique
+  gender            String?
+  batch             String?
+  classMajor        String?
+  status            String?           @default("Aktif")
+  created_at        DateTime          @default(now())
+  isDeleted         Boolean           @default(false)
+  submissions       Submission[]
+  notifications     Notification[]
+  discussionReplies DiscussionReply[]
+  attendances       StudentAttendance[]
+  materialProgress  MaterialProgress[]
+  teacher           Teacher?
+  reportArchives    AcademicReportArchive[]
+}
+
+model StudentAttendance {
+  id              String   @id @default(uuid())
+  student_id      String
+  class_name      String?  @map("class_name")
+  attendance_date DateTime @db.Date
+  status          String
+  notes           String?  @db.Text
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  student User @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([student_id, attendance_date])
+  @@map("student_attendances")
+}
+
+model Material {
+  id          String   @id @default(uuid())
+  title       String
+  description String   @db.Text
+  file_url    String
+  created_at  DateTime @default(now())
+}
+
+model Assignment {
+  id                String            @id @default(uuid())
+  title             String
+  description       String            @db.Text
+  deadline          DateTime
+  file_url          String?
+  subject           String?
+  targetClass       String?
+  submissionType    String            @default("FILE")
+  externalLink      String?
+  allowLate         Boolean           @default(false)
+  created_at        DateTime          @default(now())
+  isDeleted         Boolean           @default(false)
+  teacher_id        String?
+  teacher_name      String?
+  submissions       Submission[]
+  discussionReplies DiscussionReply[]
+  learningMaterials LearningMaterial[]
+}
+
+model Submission {
+  id            String   @id @default(uuid())
+  assignment_id String
+  student_id    String
+  file_url      String?  @db.VarChar(255)
+  file_path     String?  @db.VarChar(255)
+  file_name     String?  @db.VarChar(255)
+  notes         String?  @db.Text
+  grade         Int?
+  submitted_at  DateTime @default(now())
+
+  assignment Assignment @relation(fields: [assignment_id], references: [id], onDelete: Cascade)
+  student    User       @relation(fields: [student_id], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DiscussionReply {
+  id           String     @id @default(cuid())
+  content      String     @db.Text
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+}
+
+model GradeSetting {
+  id                 String   @id @default("default")
+  attendance_weight  Int      @default(20)
+  assignment_weight  Int      @default(80)
+  min_passing_grade  Int      @default(75)
+  min_attendance_pct Int      @default(75)
+  updated_at         DateTime @updatedAt
+
+  @@map("grade_settings")
+}
+
+model LearningMaterial {
+  id                    String             @id @default(uuid())
+  title                 String
+  subject_name          String
+  target_class          String
+  meeting_number        String
+  description           String             @db.Text
+  material_type         String             // 'PDF', 'PPT', 'VIDEO_YOUTUBE', 'LINK'
+  file_url              String?
+  youtube_url           String?
+  teacher_id            String?
+  teacher_name          String?
+  related_assignment_id String?
+  created_at            DateTime           @default(now())
+  updated_at            DateTime           @updatedAt
+
+  assignment            Assignment?        @relation(fields: [related_assignment_id], references: [id], onDelete: SetNull)
+  progress              MaterialProgress[]
+
+  @@map("learning_materials")
+}
+
+model MaterialProgress {
+  id          String           @id @default(uuid())
+  material_id String
+  student_id  String
+  status      String           @default("BELUM_DIAKSES") // 'SUDAH_DIBACA', 'SUDAH_DIUNDUH', 'BELUM_DIAKSES'
+  accessed_at DateTime?
+
+  material    LearningMaterial @relation(fields: [material_id], references: [id], onDelete: Cascade)
+  student     User             @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([material_id, student_id])
+  @@map("material_progress")
+}
+
+model Teacher {
+  id              String   @id @default(uuid())
+  nip             String   @unique
+  name            String
+  email           String   @unique
+  phone           String?
+  gender          String?
+  subjects        String   @db.Text
+  assignedClasses String   @db.Text @map("assigned_classes")
+  homeroomClass   String?  @map("homeroom_class")
+  status          String   @default("Aktif")
+  userId          String?  @unique @map("user_id")
+  user            User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+  isDeleted       Boolean  @default(false)
+
+  @@map("teachers")
+}
+
+model Subject {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  code        String?
+  category    String?  @default("Umum")
+  description String?  @db.Text
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  @@map("subjects")
+}
+
+model AcademicReportArchive {
+  id                 String   @id @default(uuid())
+  student_id         String
+  class_name         String   @map("class_name")
+  academic_year      String   @map("academic_year")
+  semester           String   // "Ganjil" | "Genap"
+  homeroom_name      String   @map("homeroom_name")
+  homeroom_nip       String?  @map("homeroom_nip")
+  attendance_summary Json     @map("attendance_summary")
+  assignments_detail Json     @map("assignments_detail")
+  final_grade        Float    @map("final_grade")
+  grade_letter       String   @map("grade_letter")
+  grade_description  String?  @map("grade_description")
+  warning_status     String   @map("warning_status")
+  warning_reasons    Json?    @map("warning_reasons")
+  archived_at        DateTime @default(now()) @map("archived_at")
+
+  student            User     @relation(fields: [student_id], references: [id], onDelete: Cascade)
+
+  @@unique([student_id, academic_year, semester])
+  @@index([class_name])
+  @@map("academic_report_archives")
+}
+
+
