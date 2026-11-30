@@ -78,6 +78,16 @@ export async function POST(request: NextRequest) {
     });
   } catch (err: any) {
     console.error("Upload error:", err);
+    if (err?.code === "EROFS") {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Penyimpanan file lokal tidak didukung pada hosting serverless (Vercel). Silakan gunakan tipe materi Video YouTube atau Link Eksternal.",
+        },
+        { status: 400 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: err?.message || "Terjadi kesalahan saat mengunggah file" },
       { status: 500 }

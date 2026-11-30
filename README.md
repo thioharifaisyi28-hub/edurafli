@@ -128,20 +128,12 @@ NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="ganti-dengan-secret-key-acak-yang-aman"
 ```
 
-### 5. Sinkronisasi Database Prisma
-Jalankan perintah berikut untuk menghasilkan *Prisma Client* dan menerapkan skema ke database MySQL:
+### 5. Sinkronisasi & Seeding Database Prisma
+Jalankan perintah berikut untuk menerapkan skema ke database MySQL dan mengisi seluruh data akun demo (Admin, Guru, Siswa ber-password `bcrypt`, Mata Pelajaran, Tugas, Materi, Nilai, dan Presensi):
 
 ```bash
-npx prisma generate
-npx prisma db push
-```
-
-*(Opsional)* Anda dapat mengisi data contoh menggunakan skrip yang tersedia di folder `scripts/`, misalnya:
-```bash
-node scripts/seed-teachers-data.js
-node scripts/seed-materials-data.js
-node scripts/seed-attendance.js
-node scripts/seed-grades-data.js
+npm run db:push
+npm run db:seed
 ```
 
 ### 6. Jalankan Server Pengembangan
@@ -153,13 +145,32 @@ Buka browser dan akses **[http://localhost:3000](http://localhost:3000)** untuk 
 
 ---
 
+## ☁️ Panduan Deploy ke Vercel
+
+1. **Siapkan Cloud MySQL Database** (misalnya **TiDB Cloud Serverless**, **Aiven MySQL**, atau **Railway**) dan salin URL koneksinya.
+2. **Push Skema & Data Demo ke Cloud Database** dari terminal lokal:
+   ```bash
+   # Ganti DATABASE_URL sementara ke URL Cloud MySQL Anda, lalu jalankan:
+   npm run db:push
+   npm run db:seed
+   ```
+3. **Atur Environment Variables di Vercel** (*Project Settings → Environment Variables*):
+   - `DATABASE_URL` = URL koneksi MySQL Cloud Anda
+   - `NEXTAUTH_SECRET` = String rahasia acak (minimal 32 karakter)
+   - `NEXTAUTH_URL` = URL domain Vercel Anda (contoh: `https://edurafli-mby8.vercel.app`)
+4. **Redeploy** proyek di dashboard Vercel (`prisma generate` akan otomatis berjalan melalui `postinstall` & `build`).
+
+---
+
 ## 📜 Skrip yang Tersedia
 
 | Perintah | Deskripsi |
 | :--- | :--- |
 | `npm run dev` | Menjalankan server pengembangan Next.js (Turbopack) |
-| `npm run build` | Membangun aplikasi untuk lingkungan produksi |
+| `npm run build` | Menjalankan `prisma generate` dan membangun aplikasi untuk produksi |
 | `npm run start` | Menjalankan hasil *build* produksi |
+| `npm run db:push` | Menerapkan skema `prisma/schema.prisma` ke database MySQL |
+| `npm run db:seed` | Mengisi akun demo (`bcrypt`), guru, siswa, materi, tugas, presensi, & nilai |
 | `npm run lint` | Menjalankan pemeriksaan kode dengan ESLint |
 
 ---
